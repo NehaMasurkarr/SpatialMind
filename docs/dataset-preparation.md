@@ -56,3 +56,12 @@ Prepared and downloaded data must remain under `data/`; root-level `data/` is ex
 - Store depth in meters and preserve invalid pixels as zero or a validity mask.
 - Validate camera intrinsics and 2D/3D bounding-box ranges.
 - Record scene identifiers and verify that no scene appears across splits.
+
+## Recorded Acquisition Results
+
+- SUN RGB-D archive: 6.4 GiB, SHA-256 `1a6dbf2a1c9044c4805a35ee648d616ea39a231fd5bd6f77e84cd2b8287fe41c`.
+- SUN RGB-D toolbox: 544 MiB, SHA-256 `946ee4dada878d508bcc0b754066c6d20e80160563d0277782cddaaee7b6e193`.
+- NYU labeled archive: 2.8 GiB, SHA-256 `2d724b0c0ab358aa1ce5df855e5bd14a2279ab7202efe22f32a30d612dcb86aa`.
+- NYU toolbox: 30 KiB, SHA-256 `6211b20f78a3b90e111b4e9f8d549acf3cfc298fdcb25164222edb9a994f3e36`.
+- Extracted SUN RGB-D: 7.3 GiB across 285,925 files.
+- SUN official manifest counts: 5,285 train and 5,050 test records (10,335 total).
