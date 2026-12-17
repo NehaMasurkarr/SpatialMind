@@ -7,7 +7,9 @@ import numpy as np
 from spatialmind.data.schema import SceneSample
 
 
-def save_rgb_depth_overlay(sample: SceneSample, rgb: np.ndarray, depth: np.ndarray, output: Path) -> None:
+def save_rgb_depth_overlay(
+    sample: SceneSample, rgb: np.ndarray, depth: np.ndarray, output: Path
+) -> None:
     try:
         import matplotlib.pyplot as plt
         from matplotlib.patches import Rectangle

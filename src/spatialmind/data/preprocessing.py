@@ -29,6 +29,4 @@ def validate_depth(depth_m: np.ndarray, config: DepthConfig | None = None) -> np
                 f"depth exceeds configured maximum: {float(finite.max())} > {config.max_depth_m}"
             )
 
-    return cast(
-        np.ndarray, np.nan_to_num(depth_m, nan=0.0, posinf=0.0, neginf=0.0)
-    )
+    return cast(np.ndarray, np.nan_to_num(depth_m, nan=0.0, posinf=0.0, neginf=0.0))
