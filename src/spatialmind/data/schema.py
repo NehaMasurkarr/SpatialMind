@@ -14,7 +14,7 @@ class BoundingBox2D(BaseModel):
     ymax: float = Field(ge=0)
 
     @model_validator(mode="after")
-    def validate_order(self) -> "BoundingBox2D":
+    def validate_order(self) -> BoundingBox2D:
         if self.xmax < self.xmin or self.ymax < self.ymin:
             raise ValueError("bounding box coordinates are not ordered")
         return self
@@ -48,7 +48,7 @@ class SceneSample(BaseModel):
     scene_name: str | None = None
 
     @model_validator(mode="after")
-    def validate_paths(self) -> "SceneSample":
+    def validate_paths(self) -> SceneSample:
         if not self.rgb_path.is_absolute() and not str(self.rgb_path).strip():
             raise ValueError("rgb_path must be a usable path")
         return self

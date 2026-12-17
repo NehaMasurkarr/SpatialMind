@@ -27,10 +27,22 @@ SpatialMind is a computer vision and multimodal AI project designed to transform
 5. Compute object distances, dimensions, and spatial relationships.
 6. Ground natural-language questions in reconstructed scene geometry.
 
-## Datasets
+## Dataset Sources
 
-- **SUN RGB-D:** Indoor scene understanding, object detection, and 3D bounding box annotations.
-- **NYU Depth V2:** Metric depth estimation and geometric evaluation.
+- **SUN RGB-D** is the primary dataset. The official RGB-D archive is approximately 6.885 GB; the source reports 10,335 RGB-D images, 146,617 2D polygons, and 58,657 3D bounding boxes.
+- **NYU Depth V2** is supplementary depth evaluation data. The official labeled MATLAB archive is approximately 2.972 GB and contains 1,449 densely labeled pairs.
+
+The official source pages and citation/licensing status are summarized in `docs/dataset-preparation.md`. Source terms must be reviewed before redistribution or commercial use.
+
+## Data Preparation
+
+```bash
+python scripts/download_datasets.py --root data --minimum-free-gib 12
+python scripts/extract_datasets.py --root data
+python scripts/prepare_data.py --root data
+```
+
+Do not download, process, or commit datasets until the available disk and source terms have been reviewed. Dataset data remains outside Git tracking under `data/`.
 
 ## Evaluation Framework
 

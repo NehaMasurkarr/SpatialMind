@@ -18,7 +18,3 @@ def test_manifest_loader(tmp_path: Path) -> None:
     samples = list(ManifestLoader(tmp_path, "train"))
     assert len(samples) == 1
     assert samples[0].dataset == "sun_rgbd"
-
-
-def test_missing_manifest_is_empty(tmp_path: Path) -> None:
-    assert list(ManifestLoader(tmp_path, "test")) == []

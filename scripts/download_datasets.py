@@ -43,7 +43,7 @@ def sha256(path: Path) -> str:
 def download(url: str, destination: Path, minimum_free_gib: float) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     required = minimum_free_gib * 1024**3
-    free = available_bytes(destination)
+    free = available_bytes(destination.parent)
     if free < required:
         raise RuntimeError(
             f"Only {free / 1024**3:.1f} GiB free; at least {minimum_free_gib:.1f} GiB required"
