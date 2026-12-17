@@ -17,6 +17,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+data = [
+  "h5py>=3.12",
+  "matplotlib>=3.9",
+  "Pillow>=11.0",
+  "scipy>=1.14",
+]
 ml = [
   "torch>=2.2",
   "torchvision>=0.17",

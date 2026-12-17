@@ -27,9 +27,9 @@ env/
 .DS_Store
 
 # Data, models, and generated artifacts
-data/
-datasets/
-artifacts/
+/data/
+/datasets/
+/artifacts/
 outputs/
 checkpoints/
 models/*.pth
