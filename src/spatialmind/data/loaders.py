@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from spatialmind.data.schema import SceneSample
@@ -27,3 +27,16 @@ class ManifestLoader(DatasetLoader):
             for line in source:
                 if line.strip():
                     yield SceneSample.model_validate_json(line)
+
+
+def validate_scene_isolation(samples: Iterable[SceneSample]) -> None:
+    split_scenes: dict[str, set[str]] = {"train": set(), "val": set(), "test": set()}
+    for sample in samples:
+        if sample.scene_name:
+            split_scenes[sample.split].add(sample.scene_name)
+
+    for left, left_scenes in split_scenes.items():
+        for right, right_scenes in split_scenes.items():
+            if left < right and left_scenes & right_scenes:
+                overlap = sorted(left_scenes & right_scenes)
+                raise ValueError(f"scene leakage between {left} and {right}: {overlap[:5]}")

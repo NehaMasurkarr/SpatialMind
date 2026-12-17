@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
+from spatialmind.data.loaders import validate_scene_isolation
 from spatialmind.data.preprocessing import DepthConfig, validate_depth
 from spatialmind.data.schema import BoundingBox2D, CameraIntrinsics, SceneSample
 
@@ -35,3 +36,23 @@ def test_depth_validation_clamps_invalid_values() -> None:
 def test_depth_rejects_integer_values() -> None:
     with pytest.raises(TypeError):
         validate_depth(np.ones((2, 2), dtype=np.uint16))
+
+
+def test_scene_isolation_rejects_overlap() -> None:
+    train = SceneSample(
+        dataset="nyu_depth_v2",
+        sample_id="train",
+        split="train",
+        rgb_path=Path("train.png"),
+        scene_name="office_0001",
+    )
+    test = SceneSample(
+        dataset="nyu_depth_v2",
+        sample_id="test",
+        split="test",
+        rgb_path=Path("test.png"),
+        scene_name="office_0001",
+    )
+
+    with pytest.raises(ValueError, match="scene leakage"):
+        validate_scene_isolation([train, test])
