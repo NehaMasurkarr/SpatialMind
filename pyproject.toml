@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spatialmind"
+version = "0.1.0"
+description = "A modular multimodal system for indoor 3D scene understanding"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+authors = [{ name = "Neha Masurkar" }]
+license = { text = "MIT" }
+dependencies = [
+  "numpy>=1.26,<3",
+  "pydantic>=2.10,<3",
+  "pydantic-settings>=2.7,<3",
+]
+
+[project.optional-dependencies]
+ml = [
+  "torch>=2.2",
+  "torchvision>=0.17",
+  "opencv-python>=4.10",
+]
+deploy = ["fastapi>=0.115", "uvicorn>=0.32"]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "ruff>=0.8",
+  "mypy>=1.13",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spatialmind"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers --strict-config"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "S", "RUF"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+
+[tool.coverage.run]
+branch = true
+source = ["spatialmind"]

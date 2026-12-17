@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Data, models, and generated artifacts
+data/
+datasets/
+artifacts/
+outputs/
+checkpoints/
+models/*.pth
+models/*.pt
+models/*.onnx
+*.ckpt
+*.safetensors
+
+# Local modernizer metadata
+.github/modernize/
