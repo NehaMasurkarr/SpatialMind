@@ -33,6 +33,18 @@ class DatasetStatistics:
                 "size_human": human_size(size),
             }
 
+        report["prepared"] = {}
+        prepared_root = root / "prepared"
+        if prepared_root.exists():
+            for dataset_dir in sorted(path for path in prepared_root.iterdir() if path.is_dir()):
+                files = [path for path in dataset_dir.rglob("*") if path.is_file()]
+                size = sum(path.stat().st_size for path in files)
+                report["prepared"][dataset_dir.name] = {
+                    "file_count": len(files),
+                    "size_bytes": size,
+                    "size_human": human_size(size),
+                }
+
         downloads = root / "downloads"
         if downloads.exists():
             files = [path for path in downloads.rglob("*") if path.is_file()]

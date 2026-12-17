@@ -65,3 +65,8 @@ Prepared and downloaded data must remain under `data/`; root-level `data/` is ex
 - NYU toolbox: 30 KiB, SHA-256 `6211b20f78a3b90e111b4e9f8d549acf3cfc298fdcb25164222edb9a994f3e36`.
 - Extracted SUN RGB-D: 7.3 GiB across 285,925 files.
 - SUN official manifest counts: 5,285 train and 5,050 test records (10,335 total).
+- NYU labeled prepared output: 1,449 records — 1,197 train, 148 val, 104 test, scene-hash based on the scene identifier.
+- NYU prepared output size: approximately 3.5 GiB.
+- Representative visualizations: `data/visualizations/sun_rgbd_sample.png` and `data/visualizations/nyu_depth_v2_sample.png`.
+
+The NYU preparation script assigns samples to train, val, or test using a deterministic scene-name hash, keeping a scene within one split.
