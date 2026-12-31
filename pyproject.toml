@@ -12,29 +12,37 @@ authors = [{ name = "Neha Masurkar" }]
 license = { text = "MIT" }
 dependencies = [
   "numpy>=1.26,<3",
+  "Pillow>=11.0",
   "pydantic>=2.10,<3",
-  "pydantic-settings>=2.7,<3",
+  "scipy>=1.14",
 ]
 
 [project.optional-dependencies]
 data = [
   "h5py>=3.12",
   "matplotlib>=3.9",
-  "Pillow>=11.0",
-  "scipy>=1.14",
 ]
 ml = [
-  "torch>=2.2",
-  "torchvision>=0.17",
-  "opencv-python>=4.10",
+  "accelerate>=1.10",
+  "langgraph>=1.0,<2",
+  "open3d>=0.19",
+  "opencv-python-headless>=4.10",
+  "torch>=2.6",
+  "torchvision>=0.21",
+  "transformers>=5.12,<6",
 ]
-deploy = ["fastapi>=0.115", "uvicorn>=0.32"]
+app = ["gradio>=6.0,<7", "plotly>=6.0"]
+train = ["pycocotools>=2.0.8", "torchmetrics>=1.6"]
 dev = [
   "pytest>=8.3",
   "pytest-cov>=6.0",
   "ruff>=0.8",
   "mypy>=1.13",
 ]
+all = ["spatialmind[data,ml,app,train]"]
+
+[project.scripts]
+spatialmind = "spatialmind.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/spatialmind"]
@@ -42,7 +50,7 @@ packages = ["src/spatialmind"]
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config"
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", ".", "tests"]
 
 [tool.ruff]
 line-length = 100
@@ -55,7 +63,17 @@ ignore = ["S101"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-mypy_path = "src"
+mypy_path = "src:tests"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = [
+  "cv2.*", "gradio.*", "h5py.*", "langgraph.*", "matplotlib.*", "open3d.*", "plotly.*",
+  "scipy.*", "torch.*", "torchmetrics.*", "torchvision.*", "transformers.*",
+]
+ignore_missing_imports = true
+follow_imports = "skip"
+follow_imports_for_stubs = true
 
 [tool.coverage.run]
 branch = true
