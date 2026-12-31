@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -95,11 +95,13 @@ class SpatialPipeline:
         labels: Sequence[str] = DEFAULT_LABELS,
         intrinsics: CameraIntrinsics | None = None,
         distortion: Sequence[float] = (),
+        on_step: Callable[[str], None] = lambda name: None,
     ) -> Scene:
         """Analyze a photo.
 
         Camera intrinsics come from, in order: the argument, the photo's metadata, or a
         typical phone lens. The last option is a guess and makes distances less reliable.
+        ``on_step`` is called with the name of each stage as it starts.
         """
         focal = read_focal_35mm(photo)
         image = (ImageOps.exif_transpose(photo) or photo).convert("RGB")
@@ -131,18 +133,22 @@ class SpatialPipeline:
             camera = scale_intrinsics(camera, image.width, image.height)
 
         timings: dict[str, float] = {}
+        on_step("depth")
         start = time.perf_counter()
         depth = self.depth.predict(image)
         timings["depth"] = time.perf_counter() - start
 
+        on_step("detection")
         start = time.perf_counter()
         detections = self.detector.detect(image, labels)
         timings["detection"] = time.perf_counter() - start
 
+        on_step("segmentation")
         start = time.perf_counter()
         masks = self.segmenter.segment(image, [item.box for item in detections])
         timings["segmentation"] = time.perf_counter() - start
 
+        on_step("reconstruction")
         start = time.perf_counter()
         objects = build_objects(detections, masks, depth, camera)
         timings["reconstruction"] = time.perf_counter() - start

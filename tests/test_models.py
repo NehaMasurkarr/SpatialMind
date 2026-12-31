@@ -190,9 +190,9 @@ class FakeSegmenter:
 
 def test_pipeline_and_app() -> None:
     gradio = pytest.importorskip("gradio")
-    from spatialmind.deployment.app import build_app, object_rows, summarize
+    from spatialmind.deployment.app import build_app, object_rows, suggest_questions, summarize
     from spatialmind.multimodal.agent import SpatialAgent
-    from spatialmind.visualization import draw_depth, draw_objects, plot_scene
+    from spatialmind.visualization import draw_depth, draw_objects, measured_line, plot_scene
 
     pipeline = SpatialPipeline(FakeDepth(), FakeDetector(), FakeSegmenter(), max_side=320)
     photo = Image.new("RGB", (640, 480), "gray")
@@ -201,8 +201,12 @@ def test_pipeline_and_app() -> None:
     assert scene.intrinsics_source == "assumed phone lens"
     assert "typical phone lens" in summarize(scene)
     assert object_rows(scene)[0][0] == "chair 1"
+    assert suggest_questions(scene)[0] == "How far is chair 1 from the camera?"
     assert draw_objects(scene).size == draw_depth(scene).size == (320, 240)
+    line = measured_line(scene, ["chair 1"], to_camera=True)
     assert len(plot_scene(scene).data) == 2
+    assert "5.0" not in plot_scene(scene, line).layout.scene.annotations[-1].text
+    assert measured_line(scene, ["chair 1"]) is None
 
     calibrated = pipeline.run(photo, intrinsics=CAMERA, distortion=[0.01, 0, 0, 0, 0])
     assert calibrated.intrinsics.fx == pytest.approx(200)

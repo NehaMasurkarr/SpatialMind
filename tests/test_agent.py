@@ -58,6 +58,7 @@ def test_answers_use_measured_geometry(scene: Scene) -> None:
     pytest.importorskip("langgraph")
     answer = SpatialAgent().ask(scene, "How far is chair 1 from the table?")
     assert answer.source == "geometry"
+    assert answer.object_ids == ("chair 1", "table 1")
     expected = center_distance(scene.objects[0], scene.objects[1])
     assert f"{expected:.2f} m apart" in answer.text
 
@@ -76,7 +77,7 @@ def test_model_understands_synonyms(scene: Scene) -> None:
     agent = SpatialAgent(FakeVLM('{"tool": "distance_to_camera", "objects": ["table"]}'))
     answer = agent.ask(scene, "How far away is the desk?")
     assert (answer.planner, answer.tool) == ("qwen-vl", "distance_to_camera")
-    assert "table 1" in answer.text
+    assert answer.object_ids == ("table 1",)
 
 
 def test_missing_objects_and_visual_questions(scene: Scene) -> None:
@@ -98,8 +99,8 @@ def test_missing_objects_and_visual_questions(scene: Scene) -> None:
     ("question", "text"),
     [
         ("How many chairs are there?", "2 matching"),
-        ("Distance between the two chairs?", "chair 1 and chair 2"),
-        ("What is closest to the table?", "is the chair 1"),
+        ("Distance between the two chairs?", "Chair 1 and chair 2"),
+        ("What is closest to the table?", "is chair 1"),
         ("How wide is the table?", "m wide"),
         ("Is the chair to the left of the table?", "to the left of"),
         ("What objects are in the room?", "chair 1, table 1, chair 2"),

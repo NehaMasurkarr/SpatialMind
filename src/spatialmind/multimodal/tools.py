@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from itertools import product
 
 from spatialmind.spatial_reasoning.geometry import (
@@ -13,6 +14,12 @@ from spatialmind.spatial_reasoning.geometry import (
     surface_gap,
 )
 from spatialmind.types import Scene, SceneObject
+
+
+@dataclass(frozen=True)
+class Measurement:
+    text: str
+    object_ids: tuple[str, ...] = ()
 
 
 class ObjectNotFoundError(LookupError):
@@ -53,69 +60,75 @@ def _pair(scene: Scene, first: str, second: str) -> tuple[SceneObject, SceneObje
     return a, b, _note(left, a) + _note(right, b)
 
 
-def distance(scene: Scene, first: str, second: str) -> str:
+def distance(scene: Scene, first: str, second: str) -> Measurement:
     a, b, note = _pair(scene, first, second)
-    return (
-        f"The {a.object_id} and {b.object_id} are about {center_distance(a, b):.2f} m apart "
-        f"center to center, with a {surface_gap(a, b):.2f} m gap between visible surfaces.{note}"
+    return Measurement(
+        f"{a.object_id.capitalize()} and {b.object_id} are about "
+        f"{center_distance(a, b):.2f} m apart center to center, with a {surface_gap(a, b):.2f} m gap between visible surfaces.{note}",
+        (a.object_id, b.object_id),
     )
 
 
-def distance_to_camera(scene: Scene, name: str) -> str:
+def distance_to_camera(scene: Scene, name: str) -> Measurement:
     items = resolve(scene, name)
     item = _nearest(items)
-    return (
-        f"The {item.object_id} is about {camera_distance(item):.2f} m from the camera."
-        f"{_note(items, item)}"
+    return Measurement(
+        f"{item.object_id.capitalize()} is about {camera_distance(item):.2f} m from the camera."
+        f"{_note(items, item)}",
+        (item.object_id,),
     )
 
 
-def size(scene: Scene, name: str) -> str:
+def size(scene: Scene, name: str) -> Measurement:
     items = resolve(scene, name)
     item = _nearest(items)
     width, height, depth = item.size
-    return (
-        f"The visible part of the {item.object_id} is about {width:.2f} m wide, "
-        f"{height:.2f} m high and {depth:.2f} m deep.{_note(items, item)}"
+    return Measurement(
+        f"The visible part of {item.object_id} is about {width:.2f} m wide, "
+        f"{height:.2f} m high and {depth:.2f} m deep.{_note(items, item)}",
+        (item.object_id,),
     )
 
 
-def relation(scene: Scene, first: str, second: str) -> str:
+def relation(scene: Scene, first: str, second: str) -> Measurement:
     a, b, note = _pair(scene, first, second)
-    return (
-        f"From the camera's view, the {a.object_id} is {', '.join(relations(a, b))} "
-        f"the {b.object_id}.{note}"
+    return Measurement(
+        f"From the camera's view, {a.object_id} is {', '.join(relations(a, b))} "
+        f"{b.object_id}.{note}",
+        (a.object_id, b.object_id),
     )
 
 
-def nearest(scene: Scene, name: str) -> str:
+def nearest(scene: Scene, name: str) -> Measurement:
     items = resolve(scene, name)
     item = _nearest(items)
     others = [other for other in scene.objects if other.object_id != item.object_id]
     if not others:
         raise ObjectNotFoundError("any other object")
     other = min(others, key=lambda candidate: center_distance(item, candidate))
-    return (
-        f"The closest object to the {item.object_id} is the {other.object_id}, about "
-        f"{center_distance(item, other):.2f} m away center to center.{_note(items, item)}"
+    return Measurement(
+        f"The closest object to {item.object_id} is {other.object_id}, about "
+        f"{center_distance(item, other):.2f} m away center to center.{_note(items, item)}",
+        (item.object_id, other.object_id),
     )
 
 
-def count(scene: Scene, name: str) -> str:
+def count(scene: Scene, name: str) -> Measurement:
     try:
         total = len(resolve(scene, name))
     except ObjectNotFoundError:
         total = 0
-    return f"I detected {total} matching '{name}'."
+    return Measurement(f"I detected {total} matching '{name}'.")
 
 
-def list_objects(scene: Scene) -> str:
+def list_objects(scene: Scene) -> Measurement:
     if not scene.objects:
-        return "I did not detect any objects."
-    return "I detected: " + ", ".join(item.object_id for item in scene.objects) + "."
+        return Measurement("I did not detect any objects.")
+    names = ", ".join(item.object_id for item in scene.objects)
+    return Measurement(f"I detected: {names}.")
 
 
-TOOLS: dict[str, tuple[int, Callable[..., str]]] = {
+TOOLS: dict[str, tuple[int, Callable[..., Measurement]]] = {
     "distance": (2, distance),
     "distance_to_camera": (1, distance_to_camera),
     "size": (1, size),

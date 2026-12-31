@@ -23,6 +23,7 @@ class AgentState(TypedDict, total=False):
     plan: Plan | None
     planner: str
     answer: str
+    object_ids: tuple[str, ...]
     source: str
 
 
@@ -33,6 +34,8 @@ class Answer:
     """"geometry" when measured, "visual" when judged from the photo, else "none"."""
     tool: str | None
     planner: str
+    object_ids: tuple[str, ...] = ()
+    """Objects the answer was measured from."""
 
 
 class SpatialAgent:
@@ -44,7 +47,11 @@ class SpatialAgent:
         state = self.graph.invoke({"scene": scene, "question": question.strip()})
         plan = state.get("plan")
         return Answer(
-            state["answer"], state["source"], plan.tool if plan else None, state["planner"]
+            state["answer"],
+            state["source"],
+            plan.tool if plan else None,
+            state["planner"],
+            state.get("object_ids", ()),
         )
 
     def _build(self) -> Any:
@@ -82,13 +89,13 @@ class SpatialAgent:
         if plan is None:
             return self._clarify(state)
         try:
-            text = TOOLS[plan.tool][1](scene, *plan.objects)
+            result = TOOLS[plan.tool][1](scene, *plan.objects)
         except ObjectNotFoundError as error:
             return {
-                "answer": f"I could not find {error} in the photo. {list_objects(scene)}",
+                "answer": f"I could not find {error} in the photo. {list_objects(scene).text}",
                 "source": "none",
             }
-        return {"answer": text, "source": "geometry"}
+        return {"answer": result.text, "source": "geometry", "object_ids": result.object_ids}
 
     def _look(self, state: AgentState) -> AgentState:
         if self.vlm is None:
@@ -104,7 +111,7 @@ class SpatialAgent:
         return {
             "answer": (
                 "I can measure distances, sizes, positions and counts for detected objects. "
-                f"{list_objects(state['scene'])}"
+                f"{list_objects(state['scene']).text}"
             ),
             "source": "none",
         }
