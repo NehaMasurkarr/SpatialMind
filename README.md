@@ -91,13 +91,14 @@ Sources, licensing notes and file formats are in `docs/dataset-preparation.md`. 
 ## Evaluation
 
 ```bash
-python scripts/evaluate.py --dataset sun_rgbd --limit 100
-python scripts/evaluate.py --dataset nyu_depth_v2 --limit 100
+python scripts/evaluate.py --dataset sun_rgbd
+python scripts/evaluate.py --dataset nyu_depth_v2
 ```
 
 - **Depth:** MAE (Mean Absolute Error), RMSE (Root Mean Squared Error), AbsRel (Absolute Relative error) and the share of pixels within 25% of the truth.
 - **Object distance:** error between distances measured with predicted depth and with sensor depth, using the same object masks.
-- **Performance:** depth latency and peak process memory.
+- **Depth scale:** one correction factor fitted on training images and tested on separate images.
+- **Performance:** depth latency.
 
 ## Fine-Tuning RT-DETR
 

@@ -34,6 +34,13 @@ def depth_metrics(predicted: np.ndarray, target: np.ndarray) -> dict[str, float]
     }
 
 
+def fit_depth_scale(biases: Sequence[float]) -> float:
+    """One factor that removes the typical depth bias, given each image's bias."""
+    if not biases:
+        raise ValueError("no images to fit")
+    return float(1 / np.median(biases))
+
+
 def distance_errors(
     predicted: Sequence[SceneObject], target: Sequence[SceneObject]
 ) -> list[tuple[float, float]]:
