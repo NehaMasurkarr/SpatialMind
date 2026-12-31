@@ -45,6 +45,8 @@ source .venv/bin/activate
 pip install -e ".[dev,all]"
 ```
 
+On macOS, Open3D also needs libusb: `brew install libusb`.
+
 ## Usage
 
 The first run downloads the models. Apple Silicon and NVIDIA GPUs are used automatically.
