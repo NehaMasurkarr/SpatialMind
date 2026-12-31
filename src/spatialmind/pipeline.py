@@ -11,7 +11,11 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from spatialmind.data.schema import CameraIntrinsics
-from spatialmind.depth.estimator import DepthAnythingEstimator, DepthEstimator
+from spatialmind.depth.estimator import (
+    INDOOR_DEPTH_SCALE,
+    DepthAnythingEstimator,
+    DepthEstimator,
+)
 from spatialmind.detection.detectors import (
     DEFAULT_LABELS,
     GroundingDinoDetector,
@@ -84,7 +88,7 @@ class SpatialPipeline:
             else GroundingDinoDetector.from_pretrained(device=device)
         )
         return cls(
-            DepthAnythingEstimator.from_pretrained(device=device),
+            DepthAnythingEstimator.from_pretrained(device=device, scale=INDOOR_DEPTH_SCALE),
             detector,
             Sam2Segmenter.from_pretrained(device=device),
         )

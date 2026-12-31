@@ -89,6 +89,8 @@ def test_depth_wrapper(photo: Image.Image) -> None:
     assert depth.shape == (120, 160)
     assert depth.dtype == np.float32
     assert 0 <= depth.min() <= depth.max() <= 20
+    estimator.scale = 0.5
+    assert np.allclose(estimator.predict(photo), depth * 0.5, atol=1e-5)
 
 
 def test_grounding_dino_wrapper(photo: Image.Image, tmp_path: Path) -> None:

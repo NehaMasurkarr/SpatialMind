@@ -4,15 +4,25 @@
 
 SpatialMind turns one indoor photo into a metric 3D scene, then answers questions such as "How far is the chair from the table?" from measured geometry instead of a language model's guess.
 
-## Status
+![SpatialMind start screen](docs/images/start.png)
 
-| Part | State |
-|---|---|
-| Data preparation, 3D pipeline, agent, demo app | Implemented and tested |
-| Accuracy on SUN RGB-D and NYU Depth V2 | Script ready, results not recorded yet |
-| Fine-tuned RT-DETR | Training code ready, model not trained yet |
+## Results
 
-Automated tests use synthetic scenes and small untrained models. They check the geometry and the code, not the accuracy of the pretrained models.
+Measured on 300 SUN RGB-D test images against real sensor depth.
+
+| Metric | Pretrained model | With fitted depth scale |
+|---|---|---|
+| Object distance, median error | 0.28 m (21%) | **0.18 m (14%)** |
+| Object distance, mean error | 0.48 m | **0.35 m** |
+| Depth, mean absolute error | 0.68 m | **0.44 m** |
+| Depth, mean relative error | 34% | **22%** |
+| Depth pixels within 25% of the truth | 57% | **76%** |
+
+The pretrained depth model reads these rooms as about 20% too deep. A single scale of 0.835, fitted on 300 separate training images, removes most of that bias, and the app applies it by default.
+
+Object distances cover 5,927 pairs. They use annotated 2D boxes, so they measure depth and 3D reconstruction, not detection. Depth takes about 0.09 s per image on a MacBook Air.
+
+**Still to do:** the RT-DETR training code is ready, but the model has not been trained yet.
 
 ## How It Works
 
