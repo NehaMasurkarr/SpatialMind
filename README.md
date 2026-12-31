@@ -2,61 +2,39 @@
 
 ### Multimodal 3D Scene Understanding & Spatial Reasoning
 
-SpatialMind is a computer vision and multimodal AI project designed to transform indoor RGB images into spatially grounded 3D scene representations, combining monocular depth estimation, open-vocabulary object detection, instance segmentation, and geometry-based spatial reasoning.
+SpatialMind turns one indoor photo into a metric 3D scene, then answers questions such as "How far is the chair from the table?" from measured geometry instead of a language model's guess.
 
-## Technical Architecture
+## Status
 
-| Component | Technology |
+| Part | State |
 |---|---|
-| Metric Depth Estimation | Depth Anything V2 |
-| Object Detection | Grounding DINO, RT-DETR |
-| Instance Segmentation | SAM 2 |
-| Camera Calibration | OpenCV |
-| 3D Reconstruction | Open3D |
-| Spatial Reasoning | NumPy, SciPy |
-| Multimodal Question Answering | Qwen-VL, LangGraph |
-| Model Training | PyTorch |
-| Application Interface | Gradio |
+| Data preparation, 3D pipeline, agent, demo app | Implemented and tested |
+| Accuracy on SUN RGB-D and NYU Depth V2 | Script ready, results not recorded yet |
+| Fine-tuned RT-DETR | Training code ready, model not trained yet |
 
-## System Pipeline
+Automated tests use synthetic scenes and small untrained models. They check the geometry and the code, not the accuracy of the pretrained models.
 
-1. Estimate metric depth from indoor RGB images.
-2. Identify and segment objects using open-vocabulary detection.
-3. Back-project image pixels into 3D coordinates using camera intrinsics.
-4. Construct object-level point clouds and 3D bounding boxes.
-5. Compute object distances, dimensions, and spatial relationships.
-6. Ground natural-language questions in reconstructed scene geometry.
+## How It Works
 
-## Dataset Sources
+1. **Depth:** Depth Anything V2 estimates the distance of every pixel in meters.
+2. **Detection:** Grounding DINO finds the objects you name. A fine-tuned RT-DETR checkpoint can replace it.
+3. **Segmentation:** SAM 2 outlines each object.
+4. **3D reconstruction:** camera intrinsics turn pixels into a point cloud, and Open3D cleans each object's points before a 3D box is fitted.
+5. **Spatial reasoning:** NumPy and SciPy compute distances, sizes and relative positions.
+6. **Question answering:** a LangGraph agent uses Qwen-VL to choose a measuring tool. Code writes every measured number into the answer. Questions about color or style go to Qwen-VL and are labeled as visual judgments.
 
-- **SUN RGB-D** is the primary dataset. The downloaded archive is approximately 6.4 GiB; the official split contains 5,285 train and 5,050 test records (10,335 total).
-- **NYU Depth V2** is supplementary depth evaluation data. The labeled archive is approximately 2.8 GiB and contains 1,449 densely labeled pairs. Prepared scene-hashed splits contain 1,197 train, 148 val, and 104 test records.
-
-The official source pages and citation/licensing status are summarized in `docs/dataset-preparation.md`. Source terms must be reviewed before redistribution or commercial use.
-
-## Data Preparation
-
-```bash
-python scripts/download_datasets.py --root data --minimum-free-gib 12
-python scripts/extract_datasets.py --root data
-python scripts/prepare_data.py --root data
-```
-
-Do not download, process, or commit datasets until the available disk and source terms have been reviewed. Dataset data remains outside Git tracking under `data/`.
-
-## Evaluation Framework
-
-- Depth estimation: MAE, RMSE, AbsRel
-- Object detection: mAP, precision, recall
-- Segmentation: IoU
-- Spatial reasoning: absolute and relative distance error
-- System performance: inference latency and memory utilization
-
-## Engineering
-
-The repository follows a modular Python architecture with independently configurable components, typed interfaces, automated testing, static type checking, and continuous integration through GitHub Actions.
+| Component | Default model or library |
+|---|---|
+| Metric depth | `depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf` |
+| Detection | `IDEA-Research/grounding-dino-tiny`, `PekingU/rtdetr_r18vd_coco_o365` |
+| Segmentation | `facebook/sam2.1-hiera-tiny` |
+| Vision-language model | `Qwen/Qwen3-VL-2B-Instruct` |
+| Camera and 3D | OpenCV, Open3D |
+| Agent and interface | LangGraph, Gradio |
 
 ## Installation
+
+Requires Python 3.11 or 3.12.
 
 ```bash
 git clone https://github.com/NehaMasurkarr/SpatialMind.git
@@ -64,16 +42,81 @@ cd SpatialMind
 
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,all]"
 ```
 
-## Testing
+## Usage
+
+The first run downloads the models. Apple Silicon and NVIDIA GPUs are used automatically.
 
 ```bash
-pytest
+# Demo app
+spatialmind app
+
+# One photo from the command line
+spatialmind analyze room.jpg --ask "How far is the chair from the table?"
+```
+
+Add `--no-vlm` to skip Qwen-VL and plan questions with keyword rules, which needs much less memory.
+
+### Camera calibration
+
+Distances depend on the camera's focal length. SpatialMind uses a calibration file if you give one, then the photo's metadata, then a typical phone lens. To calibrate, print a checkerboard and photograph it from several angles:
+
+```bash
+spatialmind calibrate board/*.jpg --corners 9 6 --square-mm 25
+spatialmind app --calibration outputs/calibration.json
+```
+
+## Data Preparation
+
+- **SUN RGB-D** is the primary dataset, with 5,285 training and 5,050 test images in the official split.
+- **NYU Depth V2** adds 1,449 images for depth evaluation. SUN RGB-D already contains these images, so they are left out of detector training.
+
+```bash
+python scripts/download_datasets.py --root data --minimum-free-gib 12
+python scripts/extract_datasets.py --root data
+python scripts/prepare_sun_rgbd.py --root data
+python scripts/prepare_nyu_depth_v2.py --root data
+python scripts/prepare_data.py --root data
+```
+
+Sources, licensing notes and file formats are in `docs/dataset-preparation.md`. Datasets stay outside Git under `data/`.
+
+## Evaluation
+
+```bash
+python scripts/evaluate.py --dataset sun_rgbd --limit 100
+python scripts/evaluate.py --dataset nyu_depth_v2 --limit 100
+```
+
+- **Depth:** MAE (Mean Absolute Error), RMSE (Root Mean Squared Error), AbsRel (Absolute Relative error) and the share of pixels within 25% of the truth.
+- **Object distance:** error between distances measured with predicted depth and with sensor depth, using the same object masks.
+- **Performance:** depth latency and peak process memory.
+
+## Fine-Tuning RT-DETR
+
+`scripts/train_rtdetr.py` trains on eight furniture classes that also exist in COCO, so the pretrained and fine-tuned models are scored on the same test images and classes. `notebooks/train_rtdetr_colab.ipynb` runs it on a free Colab GPU.
+
+```bash
+python scripts/train_rtdetr.py --epochs 10
+spatialmind app --rtdetr outputs/rtdetr/best
+```
+
+## Limitations
+
+- One photo only shows the surfaces facing the camera, so sizes cover the visible part of each object.
+- Depth from a single photo is an estimate, and errors carry into every distance.
+- Without calibration or photo metadata, the focal length is assumed.
+- Left, right, above and behind are relative to the camera, not the room.
+
+## Development
+
+```bash
 ruff check .
 ruff format --check .
 mypy src tests
+pytest
 ```
 
 ## License

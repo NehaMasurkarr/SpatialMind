@@ -27,4 +27,20 @@ flowchart LR
   Q --> A[Answer and Scene Evidence]
 ```
 
-The exact interfaces and data contracts will be specified before model implementations are added, preventing training and deployment code from becoming coupled to a single model family.
+## Interfaces
+
+Each model sits behind a small protocol (`DepthEstimator`, `ObjectDetector`, `Segmenter`, `VisionLanguageModel`), so models can be swapped or replaced by fakes in tests. `SpatialPipeline` returns a `Scene`, which holds the image, metric depth, camera intrinsics and the 3D objects.
+
+Coordinates are in meters in the camera frame: x points right, y down and z forward.
+
+## Question Answering
+
+```mermaid
+flowchart LR
+  Q[Question] --> P[Plan: Qwen-VL or rules]
+  P -->|distance, size, position, count| M[Measure from geometry]
+  P -->|color, material, style| L[Look at the photo]
+  P -->|unclear| C[Clarify]
+```
+
+A plan from the model is accepted only if it is valid JSON naming a known tool with the right number of objects. Otherwise the keyword rules are used. Measured answers are written by code, so the model cannot change a number.

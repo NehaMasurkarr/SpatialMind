@@ -39,8 +39,16 @@ Archive members are checked to prevent path traversal. `.mat` labeled data is co
 ## Preparation
 
 ```bash
+python scripts/prepare_sun_rgbd.py --root data
+python scripts/prepare_nyu_depth_v2.py --root data
 python scripts/prepare_data.py --root data
 ```
+
+## File Formats
+
+- SUN RGB-D depth PNGs store millimeters rotated left by three bits. Use `spatialmind.data.preprocessing.load_depth`, which returns meters and marks invalid pixels as zero.
+- NYU Depth V2 is a MATLAB file. h5py reads its axes in reverse, so the preparation script swaps width and height back.
+- SUN RGB-D 2D polygons refer to the object list in the same 2D annotation file, not the 3D one.
 
 Prepared and downloaded data must remain under `data/`; root-level `data/` is excluded from Git.
 
@@ -48,6 +56,7 @@ Prepared and downloaded data must remain under `data/`; root-level `data/` is ex
 
 - SUN RGB-D uses the official `allsplit.mat` training/testing split from its toolbox.
 - NYU splits must be supplied explicitly for repeatable experiments. Scene identifiers, not individual frames, must define train/test partition boundaries.
+- SUN RGB-D includes the NYU Depth V2 labeled images under `kv1/NYUdata`. Detector training skips them.
 - Never merge SUN RGB-D and NYU Depth V2 records into the same training split. NYU samples may be used for separate supplementary depth evaluation.
 
 ## Quality Gates
