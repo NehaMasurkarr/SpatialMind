@@ -30,7 +30,8 @@ Automated tests use synthetic scenes and small untrained models. They check the 
 | Segmentation | `facebook/sam2.1-hiera-tiny` |
 | Vision-language model | `Qwen/Qwen3-VL-2B-Instruct` |
 | Camera and 3D | OpenCV, Open3D |
-| Agent and interface | LangGraph, Gradio |
+| Agent | LangGraph |
+| Interface | FastAPI, Three.js |
 
 ## Installation
 
@@ -52,12 +53,14 @@ On macOS, Open3D also needs libusb: `brew install libusb`.
 The first run downloads the models. Apple Silicon and NVIDIA GPUs are used automatically.
 
 ```bash
-# Demo app
+# 3D web app, at http://127.0.0.1:7860
 spatialmind app
 
 # One photo from the command line
 spatialmind analyze room.jpg --ask "How far is the chair from the table?"
 ```
+
+In the app, a photo unfolds into a 3D point cloud. Select two objects, or ask a question, to draw a measuring line between them.
 
 Add `--no-vlm` to skip Qwen-VL and plan questions with keyword rules, which needs much less memory.
 

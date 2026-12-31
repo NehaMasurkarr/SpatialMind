@@ -26,7 +26,8 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--labels", default=",".join(DEFAULT_LABELS))
     analyze.add_argument("--output", type=Path, default=Path("outputs"))
 
-    commands.add_parser("app", parents=[models], help="open the Gradio demo")
+    app = commands.add_parser("app", parents=[models], help="open the 3D web app")
+    app.add_argument("--port", type=int, default=7860)
 
     calibrate = commands.add_parser("calibrate", help="calibrate a camera from checkerboard photos")
     calibrate.add_argument("photos", type=Path, nargs="+")
@@ -67,12 +68,12 @@ def main() -> None:
     if args.command == "app":
         from spatialmind.deployment.app import launch
 
-        launch(pipeline, agent, args.calibration)
+        launch(pipeline, agent, args.calibration, args.port)
         return
 
-    from spatialmind.deployment.app import object_rows, summarize
     from spatialmind.reconstruction.camera import load_calibration
     from spatialmind.reconstruction.pointcloud import save_scene_cloud
+    from spatialmind.spatial_reasoning.geometry import camera_distance
     from spatialmind.visualization import draw_depth, draw_objects
 
     intrinsics, distortion = load_calibration(args.calibration) if args.calibration else (None, [])
@@ -84,9 +85,11 @@ def main() -> None:
     save_scene_cloud(
         args.output / f"{args.photo.stem}.ply", scene.image, scene.depth, scene.intrinsics
     )
-    print(summarize(scene))
-    for row in object_rows(scene):
-        print(f"  {row[0]:<18} {row[2]} m from camera")
+    print(f"Found {len(scene.objects)} objects in {sum(scene.timings.values()):.1f} s.")
+    if scene.intrinsics_source == "assumed phone lens":
+        print("This photo has no lens details, so distances assume a typical phone camera.")
+    for item in scene.objects:
+        print(f"  {item.object_id:<18} {camera_distance(item):.2f} m from camera")
     for question in args.ask:
         print(f"\nQ: {question}\nA: {agent.ask(scene, question).text}")
     print(f"\nSaved results in {args.output}/")

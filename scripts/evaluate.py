@@ -3,7 +3,8 @@
 
 Object distances use the annotated 2D boxes and the same SAM 2 masks for both sides, so the
 error reflects depth and reconstruction only. Every image is scored with and without the
-focal length correction. Choose settings on the train split and report the test split. Detection is measured by train_rtdetr.py.
+focal length correction. Choose settings on the train split and report the test split.
+Detection is measured by train_rtdetr.py.
 """
 
 from __future__ import annotations

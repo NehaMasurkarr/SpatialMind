@@ -188,29 +188,23 @@ class FakeSegmenter:
         return masks
 
 
-def test_pipeline_and_app() -> None:
-    gradio = pytest.importorskip("gradio")
-    from spatialmind.deployment.app import build_app, object_rows, suggest_questions, summarize
-    from spatialmind.multimodal.agent import SpatialAgent
-    from spatialmind.visualization import draw_depth, draw_objects, measured_line, plot_scene
+def fake_pipeline() -> SpatialPipeline:
+    return SpatialPipeline(FakeDepth(), FakeDetector(), FakeSegmenter(), max_side=320)
 
-    pipeline = SpatialPipeline(FakeDepth(), FakeDetector(), FakeSegmenter(), max_side=320)
+
+def test_pipeline() -> None:
+    from spatialmind.visualization import draw_depth, draw_objects
+
     photo = Image.new("RGB", (640, 480), "gray")
-    scene = pipeline.run(photo)
+    steps: list[str] = []
+    scene = fake_pipeline().run(photo, on_step=steps.append)
+    assert steps == ["depth", "detection", "segmentation", "reconstruction"]
     assert scene.image.shape == (240, 320, 3)
     assert scene.intrinsics_source == "assumed phone lens"
-    assert "typical phone lens" in summarize(scene)
-    assert object_rows(scene)[0][0] == "chair 1"
-    assert suggest_questions(scene)[0] == "How far is chair 1 from the camera?"
     assert draw_objects(scene).size == draw_depth(scene).size == (320, 240)
-    line = measured_line(scene, ["chair 1"], to_camera=True)
-    assert len(plot_scene(scene).data) == 2
-    assert "5.0" not in plot_scene(scene, line).layout.scene.annotations[-1].text
-    assert measured_line(scene, ["chair 1"]) is None
 
-    calibrated = pipeline.run(photo, intrinsics=CAMERA, distortion=[0.01, 0, 0, 0, 0])
+    calibrated = fake_pipeline().run(photo, intrinsics=CAMERA, distortion=[0.01, 0, 0, 0, 0])
     assert calibrated.intrinsics.fx == pytest.approx(200)
     portrait = CameraIntrinsics(fx=200, fy=200, cx=120, cy=160, width=240, height=320)
     with pytest.raises(ValueError, match="same orientation"):
-        pipeline.run(photo, intrinsics=portrait)
-    assert isinstance(build_app(pipeline, SpatialAgent()), gradio.Blocks)
+        fake_pipeline().run(photo, intrinsics=portrait)

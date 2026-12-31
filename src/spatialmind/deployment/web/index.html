@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpatialMind</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23170F45'/%3E%3Cpath d='M7 21 16 26 25 21V11L16 6 7 11Z' fill='none' stroke='%23FFB547' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/web/app.css">
+</head>
+<body data-state="idle">
+  <canvas id="stage" aria-label="3D view of the room"></canvas>
+  <div id="tags" aria-hidden="true"></div>
+
+  <header>
+    <span class="wordmark">SpatialMind</span>
+    <div class="tools">
+      <button type="button" id="tint" aria-pressed="false">Show depth</button>
+      <button type="button" id="reset">Reset view</button>
+      <button type="button" id="again">New photo</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="intro">
+      <h1>Step inside your photo</h1>
+      <p>Turn one picture of a room into a 3D space you can walk around and measure.</p>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
+      <label for="file" id="choose">Choose a room photo</label>
+      <span class="hint">or drop one anywhere on this page</span>
+      <fieldset>
+        <legend>Look for</legend>
+        <div id="labels"></div>
+        <form id="add-label">
+          <input id="custom" maxlength="30" placeholder="Add another object" aria-label="Add another object">
+        </form>
+      </fieldset>
+    </section>
+
+    <section id="working" role="status" aria-live="polite">
+      <p id="step">Reading the photo</p>
+      <div class="track"><i></i></div>
+    </section>
+
+    <aside id="found" aria-label="Objects in this room">
+      <h2 id="found-title"></h2>
+      <ul id="objects"></ul>
+      <p id="note"></p>
+    </aside>
+
+    <section id="ask">
+      <div id="answer" aria-live="polite"></div>
+      <div id="suggestions"></div>
+      <form id="ask-form">
+        <input id="question" autocomplete="off" maxlength="500" placeholder="Ask how far, how wide, or where" aria-label="Ask about this room">
+        <button type="submit">Ask</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="error" role="alert"><p></p><button type="button">Close</button></div>
+  <div id="drop">Drop your photo to begin</div>
+  <script type="module" src="/web/app.js"></script>
+</body>
+</html>
