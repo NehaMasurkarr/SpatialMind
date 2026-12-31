@@ -64,7 +64,8 @@ def distance(scene: Scene, first: str, second: str) -> Measurement:
     a, b, note = _pair(scene, first, second)
     return Measurement(
         f"{a.object_id.capitalize()} and {b.object_id} are about "
-        f"{center_distance(a, b):.2f} m apart center to center, with a {surface_gap(a, b):.2f} m gap between visible surfaces.{note}",
+        f"{center_distance(a, b):.2f} m apart center to center, "
+        f"with a {surface_gap(a, b):.2f} m gap between visible surfaces.{note}",
         (a.object_id, b.object_id),
     )
 
