@@ -13,7 +13,8 @@ def depth_metrics(predicted: np.ndarray, target: np.ndarray) -> dict[str, float]
     """Depth error over pixels where the ground truth is valid.
 
     mae and rmse are in meters. abs_rel is the mean error relative to the true depth, and
-    delta1 is the share of pixels within 25% of the truth.
+    delta1 is the share of pixels within 25% of the truth. bias is the median of predicted
+    divided by true depth, so 1.1 means depth is typically 10% too far.
     """
     if predicted.shape != target.shape:
         raise ValueError(f"shape mismatch: {predicted.shape} and {target.shape}")
@@ -29,6 +30,7 @@ def depth_metrics(predicted: np.ndarray, target: np.ndarray) -> dict[str, float]
         "rmse": float(np.sqrt((error**2).mean())),
         "abs_rel": float((error / truth).mean()),
         "delta1": float((ratio < 1.25).mean()),
+        "bias": float(np.median(guess / truth)),
     }
 
 

@@ -6,7 +6,8 @@ from PIL import Image
 
 from spatialmind.data.loaders import is_nyu_overlap
 from spatialmind.data.preprocessing import DepthConfig, load_depth, validate_depth
-from spatialmind.data.schema import BoundingBox2D, SceneSample
+from spatialmind.data.schema import BoundingBox2D, CameraIntrinsics, SceneSample
+from spatialmind.depth.estimator import focal_correction
 from spatialmind.detection.boxes import box_iou, clip_box, suppress_duplicates
 from spatialmind.detection.detectors import match_label, parse_labels
 from spatialmind.evaluation.metrics import depth_metrics, distance_errors, summarize_distances
@@ -39,6 +40,13 @@ def test_depth_metrics() -> None:
     assert metrics["delta1"] == pytest.approx(2 / 3)
     with pytest.raises(ValueError, match="no valid depth"):
         depth_metrics(truth, np.zeros((2, 2)))
+
+
+def test_focal_correction_scales_with_the_lens() -> None:
+    camera = CameraIntrinsics(fx=866, fy=866, cx=500, cy=375, width=1000, height=750)
+    assert focal_correction(camera) == pytest.approx(1.0)
+    wider = camera.model_copy(update={"fx": 433.0})
+    assert focal_correction(wider) == pytest.approx(0.5)
 
 
 def test_distance_errors_match_the_same_objects(scene: Scene) -> None:
