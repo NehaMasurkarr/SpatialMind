@@ -9,9 +9,10 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
-import scipy.io as sio  # type: ignore[import-untyped]
+import scipy.io as sio
 from PIL import Image
 
+from spatialmind.data.preprocessing import load_depth
 from spatialmind.data.schema import BoundingBox2D, BoundingBox3D, CameraIntrinsics, SceneSample
 from spatialmind.data.visualization import save_rgb_depth_overlay
 
@@ -21,6 +22,21 @@ def decode_entry(value: object) -> str:
     if array.size:
         return str(array[0]).strip()
     return ""
+
+
+def clean_label(name: object) -> str:
+    """Drop annotation suffixes such as ``chair:occluded``."""
+    return str(name or "").split(":")[0].strip().lower() or "unknown"
+
+
+def scene_group(relative: Path) -> str | None:
+    """Return the capture sequence, or None when the folder is only a collection.
+
+    Most samples sit at sensor/collection/sample and carry no scene identifier. The
+    SUN3D samples are nested deeper, under place/sequence folders.
+    """
+    parents = relative.parts[:-1]
+    return "/".join(parents) if len(parents) > 2 else None
 
 
 def find_local_sample(sun_root: Path, official_path: str) -> Path | None:
@@ -39,6 +55,8 @@ def find_local_sample(sun_root: Path, official_path: str) -> Path | None:
 def read_intrinsics(path: Path, rgb_path: Path) -> CameraIntrinsics | None:
     try:
         matrix = np.loadtxt(path)
+        if matrix.size == 9:
+            matrix = matrix.reshape(3, 3)
         if matrix.ndim == 1:
             if matrix.size < 4:
                 return None
@@ -59,15 +77,18 @@ def read_intrinsics(path: Path, rgb_path: Path) -> CameraIntrinsics | None:
         return None
 
 
-def read_2d_boxes(
-    path: Path, label_names: list[str], width: int, height: int
-) -> list[BoundingBox2D]:
+def read_2d_boxes(path: Path, width: int, height: int) -> list[BoundingBox2D]:
     if not path.exists():
         return []
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return []
+    # Polygon indices refer to this file's own object list, not the 3D annotation list.
+    label_names = [
+        clean_label(record.get("name")) if isinstance(record, dict) else "unknown"
+        for record in document.get("objects") or []
+    ]
     boxes: list[BoundingBox2D] = []
     for frame in document.get("frames", []):
         for polygon in frame.get("polygon", []):
@@ -105,20 +126,18 @@ def read_2d_boxes(
     return boxes
 
 
-def read_3d_boxes(path: Path) -> tuple[list[BoundingBox3D], list[str]]:
+def read_3d_boxes(path: Path) -> list[BoundingBox3D]:
     if not path.exists():
-        return [], []
+        return []
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
-        return [], []
+        return []
     boxes: list[BoundingBox3D] = []
-    names: list[str] = []
     for object_record in document.get("objects", []):
         if not isinstance(object_record, dict):
             continue
-        name = str(object_record.get("name", "unknown"))
-        names.append(name)
+        name = clean_label(object_record.get("name"))
         polygons = object_record.get("polygon", [])
         xs: list[float] = []
         ys: list[float] = []
@@ -140,7 +159,7 @@ def read_3d_boxes(path: Path) -> tuple[list[BoundingBox3D], list[str]]:
                 size=(max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)),
             )
         )
-    return boxes, names
+    return boxes
 
 
 def main() -> None:
@@ -188,21 +207,20 @@ def main() -> None:
             )
 
             box_3d_path = sample_dir / "annotation3Dfinal" / "index.json"
-            boxes_3d, label_names = read_3d_boxes(box_3d_path)
+            boxes_3d = read_3d_boxes(box_3d_path)
             box_2d_path = sample_dir / "annotation2Dfinal" / "index.json"
             rgb_width, rgb_height = Image.open(rgb_path).size
             boxes_2d = read_2d_boxes(
                 box_2d_path,
-                label_names,
                 intrinsics.width if intrinsics else rgb_width,
                 intrinsics.height if intrinsics else rgb_height,
             )
 
-            scene_name = sample_dir.parent.name
+            relative = sample_dir.relative_to(sun_root)
             manifests[split_name].append(
                 SceneSample(
                     dataset="sun_rgbd",
-                    sample_id=sample_dir.name,
+                    sample_id=relative.as_posix(),
                     split=split_name,
                     rgb_path=rgb_path,
                     depth_path=(
@@ -211,7 +229,7 @@ def main() -> None:
                     intrinsics=intrinsics,
                     boxes_2d=boxes_2d,
                     boxes_3d=boxes_3d,
-                    scene_name=scene_name,
+                    scene_name=scene_group(relative),
                 )
             )
 
@@ -227,10 +245,7 @@ def main() -> None:
     if first is not None:
         if first.rgb_path.exists() and first.depth_path and first.depth_path.exists():
             rgb = np.asarray(Image.open(first.rgb_path).convert("RGB"))
-            depth_raw = np.asarray(Image.open(first.depth_path))
-            depth = depth_raw.astype(np.float32)
-            if depth_raw.dtype == np.uint16:
-                depth /= 1000.0
+            depth = load_depth(first.depth_path)
             visualization = args.root / "visualizations" / "sun_rgbd_sample.png"
             save_rgb_depth_overlay(first, rgb, depth, visualization)
 

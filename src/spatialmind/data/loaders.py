@@ -29,6 +29,11 @@ class ManifestLoader(DatasetLoader):
                     yield SceneSample.model_validate_json(line)
 
 
+def is_nyu_overlap(sample: SceneSample) -> bool:
+    """Return whether a SUN RGB-D sample is one of the images reused from NYU Depth V2."""
+    return sample.dataset == "sun_rgbd" and "NYUdata" in sample.rgb_path.parts
+
+
 def validate_scene_isolation(samples: Iterable[SceneSample]) -> None:
     split_scenes: dict[str, set[str]] = {"train": set(), "val": set(), "test": set()}
     for sample in samples:

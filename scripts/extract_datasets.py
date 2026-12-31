@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -46,7 +47,7 @@ def main() -> None:
     if nyu_mat.exists():
         nyu_destination = datasets / "nyu_depth_v2"
         nyu_destination.mkdir(parents=True, exist_ok=True)
-        (nyu_destination / nyu_mat.name).write_bytes(nyu_mat.read_bytes())
+        shutil.copyfile(nyu_mat, nyu_destination / nyu_mat.name)
 
 
 if __name__ == "__main__":

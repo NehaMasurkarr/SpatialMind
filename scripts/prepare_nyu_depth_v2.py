@@ -8,9 +8,19 @@ import hashlib
 import json
 from pathlib import Path
 
-import h5py  # type: ignore[import-untyped]
+import h5py
 import numpy as np
 from PIL import Image
+
+# RGB camera calibration published in the official NYU Depth V2 toolbox (640x480).
+NYU_INTRINSICS: dict[str, float | int] = {
+    "fx": 518.857901,
+    "fy": 519.469611,
+    "cx": 325.582449,
+    "cy": 253.736166,
+    "width": 640,
+    "height": 480,
+}
 
 
 def decode_array(dataset: h5py.Dataset, size: int) -> list[str]:
@@ -49,12 +59,14 @@ def normalize_rgb(images: h5py.Dataset, count: int) -> np.ndarray:
             array = np.moveaxis(array, channel_axis, -1)
     if array.shape[-1] != 3:
         raise ValueError(f"unexpected RGB shape after normalization: {array.shape}")
-    return np.asarray(array, dtype=np.uint8)
+    # h5py exposes MATLAB arrays with reversed axes, so width comes before height.
+    return np.asarray(array.swapaxes(1, 2), dtype=np.uint8)
 
 
 def normalize_2d(array: np.ndarray, count: int) -> np.ndarray:
     sample_axis = find_sample_axis(array.shape, count)
-    return np.moveaxis(np.asarray(array), sample_axis, 0)
+    # h5py exposes MATLAB arrays with reversed axes, so width comes before height.
+    return np.moveaxis(np.asarray(array), sample_axis, 0).swapaxes(1, 2)
 
 
 def scene_split(scene: str) -> str:
@@ -141,6 +153,7 @@ def main() -> None:
                     "split": split,
                     "rgb_path": str(rgb_path),
                     "depth_path": str(depth_path),
+                    "intrinsics": NYU_INTRINSICS,
                     "scene_name": scene,
                     "scene_type": scene_types[index],
                     "label_path": str(label_path),
